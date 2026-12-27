@@ -1,0 +1,11 @@
+#!/bin/sh
+
+/etc/init.d/led stop 2>/dev/null
+/etc/init.d/led disable 2>/dev/null
+
+for s in $(uci show system 2>/dev/null | sed -n "s/^\(system\.[^.]*\)=led$/\1/p"); do
+    uci -q set "$s.trigger=none"
+done
+
+uci commit system
+exit 0

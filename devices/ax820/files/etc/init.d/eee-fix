@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+
+START=20
+USE_PROCD=1
+
+start_service() {
+    (
+        logger -t eee-fix "starting"
+
+        i=0
+        while [ ! -d /sys/class/net/lan ] && [ "$i" -lt 30 ]; do
+            sleep 1
+            i=$((i+1))
+        done
+
+        if [ ! -d /sys/class/net/lan ]; then
+            logger -t eee-fix "lan interface not found"
+            exit 0
+        fi
+
+        if ethtool --show-eee lan >/dev/null 2>&1; then
+            ethtool --set-eee lan eee off tx-lpi off >/dev/null 2>&1
+            status="$(ethtool --show-eee lan 2>/dev/null | sed -n 's/.*EEE status: //p')"
+            logger -t eee-fix "lan EEE status: ${status:-unknown}"
+        else
+            logger -t eee-fix "EEE not supported on lan"
+        fi
+    ) &
+}
